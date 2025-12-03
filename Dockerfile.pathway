@@ -1,0 +1,43 @@
+FROM ubuntu:22.04
+
+ARG DEBIAN_FRONTEND=noninteractive
+
+# -------------------------------------------------------
+# Install Python 3.11 and pip
+# -------------------------------------------------------
+RUN apt-get update && apt-get install -y \
+    software-properties-common \
+    && add-apt-repository ppa:deadsnakes/ppa -y \
+    && apt-get update && apt-get install -y \
+    python3.11 \
+    python3.11-venv \
+    python3.11-distutils \
+    curl \
+    git \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set python3.11 as default
+RUN ln -sf /usr/bin/python3.11 /usr/bin/python3 && \
+    curl -sS https://bootstrap.pypa.io/get-pip.py | python3.11
+
+WORKDIR /app
+
+# -------------------------------------------------------
+# Copy requirements
+# -------------------------------------------------------
+COPY pathway_app/requirements-pathway.txt /app/requirements-pathway.txt
+
+# -------------------------------------------------------
+# Install Python dependencies
+# -------------------------------------------------------
+RUN python3 -m pip install --no-cache-dir -r requirements-pathway.txt
+
+# -------------------------------------------------------
+# Copy your application code
+# -------------------------------------------------------
+COPY pathway_app /app/pathway_app
+
+ENV PYTHONUNBUFFERED=1
+
+ENTRYPOINT ["python3", "pathway_app/pathway_sentiment_kafka.py"]
